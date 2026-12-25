@@ -128,6 +128,11 @@ details.s{border-bottom:1px solid var(--line)}details.s summary{padding:14px 0;c
 #rest b{font-size:26px;font-variant-numeric:tabular-nums;margin-inline-end:auto;direction:ltr}#rest button{padding:0 10px}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #tabs button{font-weight:500;color:var(--mut)}#tabs [aria-current=true]{color:var(--ink);font-weight:800;background:var(--soft)}
+#note{position:absolute;inset-inline:16px;top:calc(12px + env(safe-area-inset-top));background:#fff6e9;color:#15100e;border-radius:16px;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;z-index:6;box-shadow:0 8px 30px #000a}#note button{flex:none;background:var(--hot);color:#200604;font-weight:700}
+#dlg:has(textarea){margin:0 auto;height:100%;max-height:100%;border-radius:0;border-top:0;padding-top:calc(20px + env(safe-area-inset-top))}
+body:has(dialog[open]) #hero::before{animation-play-state:paused}
+.kb dialog[open]{position:fixed;inset:auto 0;top:var(--vt,0px);margin:0 auto;height:var(--vh);max-height:var(--vh);border-radius:0;border-top:0;padding-bottom:0}.kb #cd header{padding-top:12px}
+#dlg textarea{line-height:1.5}
 #toast{position:absolute;inset-inline:16px;bottom:140px;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 14px;display:flex;align-items:center;justify-content:space-between;min-height:48px;z-index:5}
 #toast button{font-weight:800;text-decoration:underline}
 dialog{border:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:auto auto 0;border-radius:20px 20px 0 0;background:#1d0c0f;border-top:2px solid #ff6a3d;color:var(--ink);max-height:88%;overflow-y:auto}
@@ -159,7 +164,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='25.12 ד׳';let used='';
+const VER='25.12 ז׳';NEWS='הודעה כשיש עדכון, "זכור את זה" בשיחה, ותיקון הסמן בעריכת טקסט';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.5-flash-lite','gemini-3.6-flash',...MODELS.slice(3)]:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?5000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
@@ -212,6 +217,7 @@ const day=t=>new Date(t).toLocaleDateString('he-IL',{weekday:'short',day:'numeri
 const sum=e=>{const k=e.sets.map(s=>s.kg).filter(v=>v!=null),a=Math.min(...k),b=Math.max(...k);return e.sets.length+' סטים'+(e.target?', '+e.target+' חזרות':'')+(k.length?', '+(a===b?b:a+'-'+b)+' ק״ג':'')};
 const vol=x=>x.reduce((t,e)=>t+e.sets.reduce((q,s)=>q+(s.kg||0)*(s.reps||0),0),0);
 function toast(t,undo){clearTimeout(toastT);const b=$('toast');b.innerHTML='<span>'+esc(t)+'</span>'+(undo?'<button>בטל</button>':'');b.hidden=false;if(undo)b.querySelector('button').onclick=()=>{undo();b.hidden=true;render()};toastT=setTimeout(()=>b.hidden=true,6000)}
+function note(t,b,fn){let n=$('note');if(!n){n=document.createElement('div');n.id='note';n.setAttribute('role','status');$('app').append(n)}n.innerHTML='<span>'+esc(t)+'</span><button>'+esc(b)+'</button>';n.querySelector('button').onclick=()=>{n.remove();fn()}}
 function undoable(p,t,fn){const old=at(p)&&clone(at(p));fn();save(p);render();toast(t,()=>{const[c,i]=p.split('/');S[c][i]=old;save(p)})}
 
 /* ---- drawing ---- */
@@ -565,7 +571,14 @@ const drop=ev=>{if(!G||ev.pointerId!==G.id)return;G=null;const ids=[...document.
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 $('main').addEventListener('keydown',ev=>{const g=ev.target.closest('.grip'),d={ArrowUp:-1,ArrowDown:1}[ev.key];if(!g||!d)return;ev.preventDefault();const ids=cur().exercises.map(e=>e.id),id=g.closest('.ex').dataset.e,k=ids.indexOf(id);if(!ids[k+d])return;[ids[k],ids[k+d]]=[ids[k+d],ids[k]];reorder(ids);document.querySelector(`[data-e="${CSS.escape(id)}"] .grip`)?.focus()});
 addEventListener('resize',()=>{if(ui.tab==='h'){draw();drawW()}});
+{const v=visualViewport,R=document.documentElement;if(v){const f=()=>{const k=/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&innerHeight-v.height>120&&v.scale<1.05;R.style.setProperty('--vh',v.height+'px');R.style.setProperty('--vt',v.offsetTop+'px');const was=R.classList.contains('kb');R.classList.toggle('kb',k);if(k&&!was)requestAnimationFrame(()=>{scrollTo(0,0);if(C.open)$('cl').scrollTop=$('cl').scrollHeight;else document.activeElement?.scrollIntoView?.({block:'nearest'})})};v.addEventListener('resize',f);v.addEventListener('scroll',f);document.addEventListener('focusout',()=>setTimeout(f,60))}}
 connect();render();
+/* says when an update has arrived, and offers a newer one that is already online */
+{let seen='';try{seen=localStorage.getItem('gym.ver')||'';localStorage.setItem('gym.ver',VER)}catch(e){}
+ if(ready&&seen!==VER)note('בוצע עדכון ✓ גרסה '+VER+'. חדש: '+NEWS,'סגור',()=>{});
+ let last=0,told='';const look=async()=>{if(document.hidden||!navigator.onLine||Date.now()-last<6e5)return;last=Date.now();
+  try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),v=t.match(/const VER='([^']+)'/)?.[1];if(v&&v!==VER&&v!==told){told=v;note('יש גרסה חדשה: '+v,'עדכן',()=>{local();location.reload()})}}catch(e){}};
+ setTimeout(look,4000);document.addEventListener('visibilitychange',look)}
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let once=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!once&&!typing()&&!chatBusy){once=true;local();location.reload()}})}
 }
