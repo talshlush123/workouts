@@ -142,7 +142,7 @@ dialog .big{font-size:24px;font-weight:800;margin-bottom:12px}
 </footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
-<dialog id="cd" aria-labelledby="ch"><header><h2 id="ch">שאלות</h2><button class="soft" data-a="mem">מה לזכור</button><button class="soft" data-a="shut">סגור</button></header><div id="cl"></div><form id="ask"><textarea id="q" rows="1" aria-label="השאלה שלך"></textarea><button class="fill" id="askb">שלח</button></form></dialog>
+<dialog id="cd" aria-labelledby="ch"><header><h2 id="ch">שאלות</h2><button class="soft" data-a="mem">מה לזכור</button><button class="soft" data-a="shut">סגור</button></header><div id="cl"></div><form id="ask"><button type="button" class="soft" id="pst">הדבק</button><textarea id="q" rows="1" aria-label="השאלה שלך"></textarea><button class="fill" id="askb">שלח</button></form></dialog>
 </div>
 
 <script>
@@ -158,9 +158,10 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-async function gem(body,signal,key,onText){let last='upstream_error';const now=Date.now(),L=MODELS.filter(m=>!(rest0[m]>now)),Q=L.length?L:MODELS;
+const VER='25.12 ג׳';let used='';
+async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.5-flash-lite',...MODELS.filter(m=>m!=='gemini-3.5-flash-lite')]:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
-    let slow=false,got=false;const wait=i<Q.length-1?7000:45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
+    let slow=false,got=false;const wait=i<Q.length-1?(quick?6000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
     const cfg={...body.generationConfig};if(!/latest/.test(m))cfg.thinkingConfig={thinkingLevel:/lite/.test(m)?'minimal':'low'};
     try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':streamGenerateContent?alt=sse',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key||getKey()},body:JSON.stringify({...body,generationConfig:cfg})});
       if(!r.ok){const e=await r.text().catch(()=>'');
@@ -168,7 +169,7 @@ async function gem(body,signal,key,onText){let last='upstream_error';const now=D
         if(/location is not supported/i.test(e))throw{code:'region'};
         rest0[m]=now+(r.status===429?3e5:6e4);if(r.status===429)last='rate_limited';else if(last!=='rate_limited')last='upstream_error';continue}
       const rd=r.body.getReader(),dec=new TextDecoder();let buf='',parts=[],fin='',text='';
-      const eat=x=>{const d=x.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5)).join('');if(!d.trim())return;const q=JSON.parse(d).candidates?.[0];if(!q)return;fin=q.finishReason||fin;for(const y of q.content?.parts||[]){parts.push(y);if(y.text&&!y.thought)text+=y.text;if(!got&&(y.functionCall||y.text&&!y.thought)){got=true;clearTimeout(t);t=arm(45000)}}if(text)onText?.({text})};
+      const eat=x=>{const d=x.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5)).join('');if(!d.trim())return;const q=JSON.parse(d).candidates?.[0];if(!q)return;fin=q.finishReason||fin;for(const y of q.content?.parts||[]){parts.push(y);if(y.text&&!y.thought)text+=y.text;if(!got&&(y.functionCall||y.text&&!y.thought)){got=true;used=m;clearTimeout(t);t=arm(45000)}}if(text)onText?.({text})};
       for(;;){const{done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const z=buf.split(/\r?\n\r?\n/);buf=z.pop();z.forEach(eat);if(done){eat(buf);break}}
       return{parts,text,fin}}
     catch(e){if(signal?.aborted)throw{code:'cancelled'};if(typeof e?.code==='string')throw e;if(!slow&&!got)throw{code:'offline'};if(got&&!slow)throw{code:'upstream_error'};rest0[m]=now+3e5;last=last==='rate_limited'?last:'upstream_error'}
@@ -182,7 +183,7 @@ async function ask(input,o={},json){const L=typeof input==='string'?[{role:'user
   if(json)body.generationConfig={responseMimeType:'application/json'};
   if(o.tools)body.tools=[{functionDeclarations:o.tools.map(t=>({name:t.name,description:t.description,parameters:t.inputSchema}))}];
   for(let n=0;n<4;n++){if(n===3)delete body.tools;
-    const{parts:P,text,fin}=await gem(body,o.signal,null,o.onText),calls=P.filter(p=>p.functionCall);
+    const{parts:P,text,fin}=await gem(body,o.signal,null,o.onText,!json),calls=P.filter(p=>p.functionCall);
     if(calls.length&&o.tools&&n<3){body.contents.push({role:'model',parts:P});const parts=[];for(const{functionCall:f}of calls){let v;try{v=await o.tools.find(t=>t.name===f.name).execute(f.args||{})}catch(e){v='error'}parts.push({functionResponse:{...(f.id?{id:f.id}:{}),name:f.name,response:{result:v}}})}body.contents.push({role:'user',parts});continue}
     if(!text.trim())throw{code:'refused'};
     return{text:text.trim(),truncated:fin==='MAX_TOKENS'}}}
@@ -191,7 +192,7 @@ function connect(){if(!getKey()){ai=null;pics=false;return}
 function aiSheet(){const k=getKey();D.close();
   sheet(`<h2>חיבור ל־Google AI</h2><p class="mut" style="margin-bottom:12px">מאפשר שיחה וחישוב אוכל מטקסט ומתמונה, בחינם. צור מפתח ב־<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--c)">Google AI Studio</a> והדבק אותו כאן.</p>${k?'<p class="note">מחובר, מפתח שמסתיים ב־<bdi>'+esc(k.slice(-4))+'</bdi></p>':''}<label>מפתח<input type="password" id="f-key" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"></label><p class="mut" style="margin-bottom:10px">המפתח נשמר רק בטלפון ולא נכנס לגיבוי. השאלות, התמונות ונתוני האימון והאוכל נשלחים ל־Google, ובמסלול החינמי היא משתמשת בהם לשיפור המוצרים שלה.</p><p id="f-ke" class="bad" role="alert" style="margin-bottom:10px"></p><div class="row"><button type="button" class="fill" id="f-kg">חבר ובדוק</button><button type="button" class="soft" data-a="close">סגור</button></div>${k?'<div class="row"><button type="button" class="soft bad" id="f-kx">נתק ומחק מפתח</button></div>':''}`);
   $('f-kg').onclick=async()=>{const v=$('f-key').value.trim(),e=$('f-ke'),b=$('f-kg');if(!v){e.textContent='הדבק מפתח.';return}b.disabled=true;b.textContent='בודק…';e.textContent='';
-    try{await gem({contents:[{role:'user',parts:[{text:'Reply with OK'}]}]},null,v);localStorage.setItem(GK,v);connect();close();render();toast('מחובר ל־Google AI')}catch(x){e.textContent=ERR(x)}finally{b.disabled=false;b.textContent='חבר ובדוק'}};
+    try{await gem({contents:[{role:'user',parts:[{text:'Reply with OK'}]}]},null,v,null,1);localStorage.setItem(GK,v);connect();close();render();toast('מחובר ל־Google AI')}catch(x){e.textContent=ERR(x)}finally{b.disabled=false;b.textContent='חבר ובדוק'}};
   if($('f-kx'))$('f-kx').onclick=()=>{try{localStorage.removeItem(GK)}catch(e){}connect();close();render();toast('המפתח נמחק')}}
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,ui,rest}));full=false}catch(e){full=true}sync()};
 const at=p=>{const[c,i]=p.split('/');return S[c][i]};
@@ -389,13 +390,13 @@ async function run(id){const x=ui.pend.find(q=>q.id===id);if(!x)return;const m=l
 function man(b){const x=ui.pend.find(q=>q.id===b.dataset.man);if(x)foodSheet(x.y,{id:'f'+uid(),t:x.t,name:x.txt||'מאכל',kcal:null,p:null,c:null,f:null},x.id)}
 
 /* ---- one chat for training and food. Each question carries the saved data itself, so nothing depends on how long the talk is ---- */
-const C=$('cd'),msgs=()=>S.state.chat?.msgs||[];let cerr='';
+const C=$('cd'),msgs=()=>S.state.chat?.msgs||[];let cerr='',tookS='';
 function openChat(){C.showModal();$('q').placeholder=ui.tab==='m'?'מה יש לך זמין? או כל שאלה':'שאלה על האימון או על כושר';$('q').value=ui.cd||'';vC()}
 C.addEventListener('close',()=>render());C.addEventListener('click',e=>{if(e.target===C)C.close()});
 const SUG=()=>ui.tab==='m'?['אני ליד מכולת. מה לקנות?','אני במסעדה. מה כדאי להזמין?','איך להשלים את החלבון היום?']:ui.tab==='h'?['איך ההתקדמות שלי?','איפה כדאי להעלות משקל?']:['המכונה הראשונה תפוסה. במה להחליף?','מתי כדאי להעלות משקל באימון הזה?','יש לי רק 40 דקות. על מה לוותר?'];
 function vC(){const L=msgs(),n=$('cl');
   n.innerHTML=(L.length?L.map((m,i)=>`<div class="msg ${m.r==='u'?'u':'a'}">${esc(m.c)}</div>`+(m.rem?`<div class="rem"><button data-a="keep" data-i="${i}">לזכור: ${esc(m.rem)}?</button><button data-a="nokeep" data-i="${i}" aria-label="לא לזכור">✕</button></div>`:'')).join(''):`<p class="mut" style="margin-bottom:12px">${ui.tab==='m'?'כתוב מה זמין לך ותקבל הצעה לפי מה שנשאר היום.':'אפשר לשאול על '+esc((S.workouts[act()?.wid]||cur())?.name||'האימון')+' או כל שאלה על כושר.'} התשובות מתבססות על התוכנית, ההיסטוריה ויומן האוכל שלך.</p><div class="sug">`+SUG().map(q=>`<button class="soft" data-sug="${q}">${q}</button>`).join('')+'</div>')+
-  (chatBusy?`<div class="msg a" id="live">${esc(chatBusy.text||'חושב…')}</div>`:'')+(cerr?`<p class="bad" role="alert">${esc(cerr)}</p>`:'')+(L.length&&!chatBusy?'<div class="row"><button class="soft" data-a="wipe">נקה שיחה</button></div>':'');n.scrollTop=n.scrollHeight}
+  (chatBusy?`<div class="msg a" id="live">${esc(chatBusy.text||'חושב…')}</div>`:'')+(cerr?`<p class="bad" role="alert">${esc(cerr)}</p>`:'')+(tookS&&!chatBusy?'<p class="mut" style="font-size:13px;margin-bottom:10px">'+esc(tookS)+'</p>':'')+(L.length&&!chatBusy?'<div class="row"><button class="soft" data-a="wipe">נקה שיחה</button></div>':'');n.scrollTop=n.scrollHeight}
 /* The assistant may propose a lasting fact on a last line of its own; it is saved only when the person taps it */
 const MARK='@@REMEMBER:',cutRem=t=>{const i=t.indexOf('@@');return i<0?[t.trim(),'']:[t.slice(0,i).trim(),t.startsWith(MARK,i)?t.slice(i+MARK.length).split('\n')[0].trim().slice(0,160):'']};
 function keep(b,yes){const m=msgs()[+b.dataset.i];if(!m?.rem)return;const f=m.rem,old=S.state.memo?.text||'';
@@ -418,12 +419,14 @@ const TOOLS=[{name:'exercise_history',description:'Every logged session of one e
 function trim(L){L=L.slice(-100);let n=0,i=L.length;while(i&&n+L[i-1].c.length<60000)n+=L[--i].c.length;return L.slice(i)}
 async function send(t){t=t.trim();if(!t||chatBusy||!ai)return;
   const say=(r,c,rem)=>{const o=S.state.chat||(S.state.chat={msgs:[]});o.msgs=trim([...o.msgs,rem?{r,c,rem}:{r,c}]);save('state/chat')};
-  say('u',t.slice(0,2000));cerr='';chatBusy={text:'',ctl:new AbortController()};$('q').value='';ui.cd='';$('askb').textContent='עצור';vC();let out='';
+  say('u',t.slice(0,2000));cerr='';chatBusy={text:'',ctl:new AbortController()};const t0=Date.now(),clk=setInterval(()=>{const n=$('live');if(n&&!chatBusy?.text)n.textContent='חושב… '+Math.round((Date.now()-t0)/1000)+' שנ׳'},1000);$('q').value='';$('q').style.height='';ui.cd='';$('askb').textContent='עצור';vC();let out='';
   try{let tools=false;try{tools=!!(await ai.limits()).tools}catch(e){}
-    const x=await ai([{role:'user',content:ctx()},...msgs().slice(-30).map(m=>({role:m.r==='u'?'user':'assistant',content:m.c}))],{cache:false,signal:chatBusy.ctl.signal,...(tools?{tools:TOOLS}:{}),onText:({text})=>{text=cutRem(text)[0]||'חושב…';chatBusy.text=text;const n=$('live'),m=$('cl');if(n){const low=m.scrollHeight-m.scrollTop-m.clientHeight<80;n.textContent=text;if(low)m.scrollTop=m.scrollHeight}}});out=x.text+(x.truncated?' …':'')}
+    const x=await ai([{role:'user',content:ctx()},...msgs().slice(-30).map(m=>({role:m.r==='u'?'user':'assistant',content:m.c}))],{cache:false,signal:chatBusy.ctl.signal,...(tools?{tools:TOOLS}:{}),onText:({text})=>{text=cutRem(text)[0];if(!text)return;chatBusy.text=text;const n=$('live'),m=$('cl');if(n){const low=m.scrollHeight-m.scrollTop-m.clientHeight<80;n.textContent=text;if(low)m.scrollTop=m.scrollHeight}}});out=x.text+(x.truncated?' …':'')}
   catch(e){out=e?.text||'';if(e?.code!=='cancelled')cerr=ERR(e)}
-  chatBusy=null;$('askb').textContent='שלח';if(out){const[t2,rem]=cutRem(out);if(t2||rem)say('a',(t2||'הבנתי.').slice(0,6000),rem)}if(C.open)vC()}
+  clearInterval(clk);chatBusy=null;tookS=out?((Date.now()-t0)/1000).toFixed(1)+' שנ׳, '+used.replace('gemini-',''):'';$('askb').textContent='שלח';if(out){const[t2,rem]=cutRem(out);if(t2||rem)say('a',(t2||'הבנתי.').slice(0,6000),rem)}if(C.open)vC()}
 $('ask').addEventListener('submit',e=>{e.preventDefault();chatBusy?chatBusy.ctl.abort():send($('q').value)});
+$('pst').onclick=async()=>{const q=$('q');try{const t=await navigator.clipboard.readText();if(!t)return;const a=q.selectionStart??q.value.length;q.value=q.value.slice(0,a)+t+q.value.slice(q.selectionEnd??a);ui.cd=q.value;local();fit();cerr=''}catch(e){cerr='ההדבקה נחסמה. לחץ על "הדבק" הקטן שהאייפון מציג.';vC()}};
+const fit=()=>{const q=$('q');q.style.height='auto';q.style.height=Math.min(110,q.scrollHeight+2)+'px'};$('q').addEventListener('input',fit);
 $('q').addEventListener('input',()=>{ui.cd=$('q').value;local()});
 
 /* ---- timers run off saved timestamps, so a locked phone loses nothing ---- */
@@ -482,7 +485,7 @@ function restore(){D.close();const has=ready&&Object.keys(S.workouts).length;
   $('f-file').onchange=async()=>{const f=$('f-file').files[0];if(f)$('f-bk').value=await f.text()};
   $('f-load').onclick=()=>{try{const n=readBk($('f-bk').value),old=S;S={...n,set:1,saved:old.saved};ready=true;ui.wid=null;ui.open={};ui.tab='w';save();close();render();toast('נטענו '+Object.keys(n.workouts).length+' אימונים, '+Object.keys(n.sessions).length+' רשומות היסטוריה',has?()=>{S=old;save()}:null)}catch(e){$('f-be').textContent=typeof e==='string'?e:'הטעינה נכשלה.'}}}
 function settings(){const c=conf();
-  sheet(`<h2>הגדרות</h2><label>מנוחה בין סטים, בשניות<input id="f-rest" inputmode="numeric" value="${c.rest}"></label><label>טיימר מנוחה<select id="f-auto"><option value="1">מתחיל לבד אחרי כל סט</option><option value="0" ${c.auto?'':'selected'}>כבוי</option></select></label><label>יעד קלוריות ליום<input id="f-gk" inputmode="numeric" value="${goal().kcal}"></label><label>יעד חלבון ליום, בגרם<input id="f-gp" inputmode="numeric" value="${goal().p}"></label>`+OK()+'<div class="row"><button type="button" class="soft" data-a="aiSheet">'+(ai?'Google AI: מחובר':'חבר Google AI בחינם')+'</button></div><div class="row"><button type="button" class="soft" data-a="backup">שמור קובץ גיבוי</button><button type="button" class="soft" data-a="restore">טען גיבוי</button></div><p class="mut">'+bk()+' הנתונים נמצאים רק בטלפון הזה.</p>',()=>{S.state.settings={...S.state.settings,goal:{kcal:num($('f-gk').value)||goal().kcal,p:num($('f-gp').value)||goal().p},rest:num($('f-rest').value)||90,auto:$('f-auto').value==='1'};save('state/settings');render()});
+  sheet(`<h2>הגדרות</h2><label>מנוחה בין סטים, בשניות<input id="f-rest" inputmode="numeric" value="${c.rest}"></label><label>טיימר מנוחה<select id="f-auto"><option value="1">מתחיל לבד אחרי כל סט</option><option value="0" ${c.auto?'':'selected'}>כבוי</option></select></label><label>יעד קלוריות ליום<input id="f-gk" inputmode="numeric" value="${goal().kcal}"></label><label>יעד חלבון ליום, בגרם<input id="f-gp" inputmode="numeric" value="${goal().p}"></label>`+OK()+'<div class="row"><button type="button" class="soft" data-a="aiSheet">'+(ai?'Google AI: מחובר':'חבר Google AI בחינם')+'</button></div><div class="row"><button type="button" class="soft" data-a="backup">שמור קובץ גיבוי</button><button type="button" class="soft" data-a="restore">טען גיבוי</button></div><p class="mut">'+bk()+' הנתונים נמצאים רק בטלפון הזה.</p><div class="row" style="margin-top:12px"><button type="button" class="soft" data-a="upd">בדוק עדכון (גרסה '+VER+')</button></div>',()=>{S.state.settings={...S.state.settings,goal:{kcal:num($('f-gk').value)||goal().kcal,p:num($('f-gp').value)||goal().p},rest:num($('f-rest').value)||90,auto:$('f-auto').value==='1'};save('state/settings');render()});
 }
 function editMeal(i){const l=S.state.menu.meals[i];
   sheet(`<h2>עריכת ארוחה</h2><label>שם<input id="f-name" required value="${esc(l.name)}"></label>`+l.parts.map((p,k)=>`<label>רכיב ${k+1}: אפשרות בכל שורה<textarea id="f-o${k}" rows="${Math.max(2,p.options.length)}">${esc(p.options.join('\n'))}</textarea><input id="f-k${k}" inputmode="numeric" aria-label="קלוריות" value="${esc(p.kcal)}"></label>`).join('')+`<label>רכיב נוסף (לא חובה)<textarea id="f-on" rows="2"></textarea><input id="f-kn" inputmode="numeric" placeholder="קלוריות" aria-label="קלוריות"></label><p class="mut" style="margin-bottom:10px">רכיב שתשאיר ריק יימחק.</p>`+OK(),()=>{
@@ -496,7 +499,7 @@ function setAt(el){const w=cur(),e=w?.exercises.find(x=>x.id===el.closest('[data
 function small(el,e){el.closest('.ex').querySelector('small').textContent=line(e)}
 const A={
   settings,finish,close,addw:()=>editW(true),editw:()=>editW(false),
-  restore,aiSheet,fresh(){S.set=1;ready=true;save();render()},backup,
+  async upd(){close();toast('בודק עדכון…');try{for(const k of await caches.keys())await caches.delete(k);await(await navigator.serviceWorker?.getRegistration())?.update()}catch(e){}if(navigator.onLine)location.reload();else toast('אין חיבור')},restore,aiSheet,fresh(){S.set=1;ready=true;save();render()},backup,
   start(){unlock();S.state.active={wid:ui.wid,start:Date.now(),done:{}};save('state/active');const f=cur().exercises[0];if(f)ui.open={wu:1};ui.fx=null;render();$('main').scrollTop=0},
   tog(b){const k=b.closest('[data-e]').dataset.e;if(ui.open[k])delete ui.open[k];else{ui.open[k]=1;if(isA())ui.fx=k}local();render()},
   edit(b){editEx(setAt(b).e)},
@@ -558,7 +561,7 @@ $('main').addEventListener('keydown',ev=>{const g=ev.target.closest('.grip'),d={
 addEventListener('resize',()=>{if(ui.tab==='h'){draw();drawW()}});
 connect();render();
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let once=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!once&&!typing()&&!chatBusy){once=true;local();location.reload()}})}
 }
 </script>
 </body></html>
