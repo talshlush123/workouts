@@ -186,6 +186,9 @@ dialog .big{font-size:24px;font-weight:800;margin-bottom:12px}
 .ego{display:flex;gap:8px;margin-top:10px}.ego .pic{background:var(--soft);padding:0 14px;margin:0}.ego .fill{flex:1}
 .rp{display:flex;gap:10px;align-items:center}.rp span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rp small{color:var(--mut);white-space:nowrap}
 .ml1 p{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:8px}.ml1 p small{white-space:nowrap}.ml1 .tt{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #7a3038;margin-top:10px;padding-top:10px}.ml1 .tt b{font-size:30px;font-weight:900;line-height:1.1}.ml1 .tt small{font-weight:400}.ml1 .lf{margin:10px 0 0;color:#ffbe5c;font-weight:700;display:block}.ml1 .wr{display:block;margin:10px 0 0;background:#fff6e9;color:#8a2408;border-radius:10px;padding:8px 10px;font-weight:500}
+html,body{overscroll-behavior:none}body{position:fixed;top:0;left:0;right:0}
+main{overflow-x:hidden;touch-action:pan-y pinch-zoom}main::before{content:"";float:left;width:0;height:calc(100% + 1px)}
+.pic{overflow:hidden}.pic input{max-width:100%;font-size:0;padding:0;border:0}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="coach" viewBox="0 0 64 64"><path d="M5 66c1-14 13-18 27-18s26 4 27 18z" fill="#2b0b12"/><path d="M25 42h14v8c-3 5-11 5-14 0z" fill="#c98558"/><path d="M21 49c3 7 8 11 11 11s8-4 11-11" fill="none" stroke="#fff1ea" stroke-width="2"/><circle cx="19" cy="31" r="3.6" fill="#d9966a"/><circle cx="45" cy="31" r="3.6" fill="#d9966a"/><path d="M19 22h26v11c0 9-6 15-13 15s-13-6-13-15z" fill="#eeb283"/><path d="M19 30c2 3 4 4 6 4 3-1 5-2 7-2s4 1 7 2c2 0 4-1 6-4v4c0 9-6 15-13 15s-13-6-13-15z" fill="#4a2015"/><path d="M27 37h10c-1 4-3 5-5 5s-4-1-5-5z" fill="#fff"/><path d="M23.500 24.500l5-.8M35.500 23.700l5 .8" stroke="#4a2015" stroke-width="2" stroke-linecap="round"/><circle cx="26.500" cy="28" r="1.900" fill="#200604"/><circle cx="37.500" cy="28" r="1.900" fill="#200604"/><path d="M18 21C18 11 24 7 32 7s14 4 14 14z" fill="#fff1ea"/><path d="M15 21c4-4 30-4 34 0 1 2-1 3-3 2-8-2-20-2-28 0-2 1-4 0-3-2z" fill="#a3172f"/><path d="M28 11h8l-1 5h-6z" fill="#a3172f"/><g fill="#ffbe5c"><circle cx="31" cy="60" r="4.200"/><path d="M31 55.800h9v4h-6z"/></g></symbol></svg>
 <footer id="foot">
@@ -212,7 +215,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='26.12 י׳';NEWS='המאמן מציע לזכור רק מה שחשוב לתמיד';let used='';
+const VER='26.12 י״א';NEWS='מסך התפריט יציב ולא נגרר';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.6-flash','gemini-flash-latest','gemini-3.5-flash-lite','gemini-3.1-flash-lite']:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?8000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
