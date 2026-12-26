@@ -212,7 +212,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='26.12 ט׳';NEWS='המאמן מציע ארוחות עם חישוב מדויק ובודק את היומן';let used='';
+const VER='26.12 י׳';NEWS='המאמן מציע לזכור רק מה שחשוב לתמיד';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.6-flash','gemini-flash-latest','gemini-3.5-flash-lite','gemini-3.1-flash-lite']:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?8000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
@@ -488,10 +488,10 @@ function man(b){const x=ui.pend.find(q=>q.id===b.dataset.man);if(x)foodSheet(x.y
 
 /* ---- one chat for training and food. Each question carries the saved data itself, so nothing depends on how long the talk is ---- */
 const C=$('cd'),msgs=()=>S.state.chat?.msgs||[];let cerr='',tookS='';
-function openChat(){chatDay=ui.tab==='m'?dkey(vday()):dkey();C.showModal();$('q').placeholder=ui.tab==='m'?'כתוב או צלם':'שאל אותי';$('q').value=ui.cd||'';vC()}
+function openChat(){chatDay=ui.tab==='m'?dkey(vday()):dkey();C.showModal();document.activeElement?.blur?.();$('q').placeholder=ui.tab==='m'?'כתוב או צלם':'שאל אותי';$('q').value=ui.cd||'';vC()}
 C.addEventListener('close',()=>render());C.addEventListener('click',e=>{if(e.target===C)C.close()});
 function vC(){const L=msgs(),n=$('cl');
-  n.innerHTML=(L.length?L.map((m,i)=>`<div class="msg ${m.r==='u'?'u':'a'}">${esc(m.c)}</div>`+(m.im?'<p class="kp">תמונה צורפה</p>':'')+(m.plan?planCard(m,i):'')+(m.meal?mealCard(m):'')+(m.log&&(m.ids||i===L.findLastIndex(x=>x.log))?`<div class="lg">${m.ids?`<b>✓ נוסף ליומן</b><button class="soft" data-a="unlog" data-i="${i}">בטל</button>`:`<button class="fill" data-a="logm" data-i="${i}">הוסף ל${(d=>d.length===1&&d[0]===dkey()?'יומן':[...d].map(dayName).join(' ול'))([...new Set(m.log.map(x=>dkey(x.t)))])}: ≈${n0(m.log.reduce((a,x)=>a+x.kcal,0))} קל׳, ${n0(m.log.reduce((a,x)=>a+(x.p||0),0))} גרם חלבון</button>`}</div>`:'')+(m.r==='u'&&!m.im?`<button class="kp" data-a="mine" data-i="${i}" ${has(m.c)?'disabled':''}>${has(m.c)?'✓ נזכר':'זכור את זה'}</button>`:'')+(m.rem&&!has(m.rem)?`<div class="rem"><button data-a="keep" data-i="${i}">לזכור: ${esc(m.rem)}?</button><button data-a="nokeep" data-i="${i}" aria-label="לא לזכור">✕</button></div>`:'')).join(''):'')+
+  n.innerHTML=(L.length?L.map((m,i)=>`<div class="msg ${m.r==='u'?'u':'a'}">${esc(m.c)}</div>`+(m.im?'<p class="kp">תמונה צורפה</p>':'')+(m.plan?planCard(m,i):'')+(m.meal?mealCard(m):'')+(m.log&&(m.ids||i===L.findLastIndex(x=>x.log))?`<div class="lg">${m.ids?`<b>✓ נוסף ליומן</b><button class="soft" data-a="unlog" data-i="${i}">בטל</button>`:`<button class="fill" data-a="logm" data-i="${i}">הוסף ל${(d=>d.length===1&&d[0]===dkey()?'יומן':[...d].map(dayName).join(' ול'))([...new Set(m.log.map(x=>dkey(x.t)))])}: ≈${n0(m.log.reduce((a,x)=>a+x.kcal,0))} קל׳, ${n0(m.log.reduce((a,x)=>a+(x.p||0),0))} גרם חלבון</button>`}</div>`:'')+(m.r==='u'&&has(m.c)?'<p class="kp">✓ נשמר ב"מה לזכור"</p>':'')+(m.rem&&!has(m.rem)?`<div class="rem"><button data-a="keep" data-i="${i}">לזכור: ${esc(m.rem)}?</button><button data-a="nokeep" data-i="${i}" aria-label="לא לזכור">✕</button></div>`:'')).join(''):'')+
   (chatBusy?`<div class="msg a" id="live">${esc(chatBusy.text||'חושב…')}</div>`:'')+(cerr?`<p class="bad" role="alert">${esc(cerr)}</p>`:'')+(tookS&&!chatBusy?'<p class="mut" style="font-size:13px;margin-bottom:10px">'+esc(tookS)+'</p>':'')+(L.length&&!chatBusy?'<div class="row"><button class="soft" data-a="wipe">נקה שיחה</button></div>':'');n.scrollTop=n.scrollHeight}
 /* The assistant may propose a lasting fact on a last line of its own; it is saved only when the person taps it */
 const MARK='@@REMEMBER:',FLOG='@@LOG:',lineOf=(t,k)=>{const i=t.indexOf(k);return i<0?'':t.slice(i+k.length).split('\n')[0].trim()};
@@ -511,7 +511,7 @@ const has=t=>(S.state.memo?.text||'').split('\n').includes(t.replace(/\s+/g,' ')
 function addMemo(t){t=t.replace(/\s+/g,' ').trim().slice(0,400);const old=S.state.memo?.text||'';if(!t||has(t))return true;if(old.length+t.length>4000){cerr='הפתק מלא. פתח "מה לזכור" ומחק משהו.';vC();return false}S.state.memo={text:(old?old+'\n':'')+t};save('state/memo');return true}
 function mine(b){const m=msgs()[+b.dataset.i];if(m&&addMemo(m.c)){const y=$('cl').scrollTop;vC();$('cl').scrollTop=y}}
 /* offered in the person's own words, so nothing gets turned around on the way into the note */
-const LAST=/(אני|אנחנו)\s+(לא\s+אוכל|לא\s+שותה|לא\s+אוהב|שומר|אלרגי|רגיש|צמחוני|טבעוני|תמיד|מתאמן|בדרך כלל|מעדיף)|בדרך כלל אני|המטרה שלי|יש לי (רגישות|אלרגיה|כאב|פציעה|מגבלה)|תזכור|לא נוגע ב/;
+const LAST=/(אני|אנחנו)\s+(לא\s+אוכל|לא\s+שותה|לא\s+אוהב|שומר|אלרגי|רגיש|צמחוני|טבעוני|תמיד|מתאמן|בדרך כלל|מעדיף)|בדרך כלל אני|המטרה שלי|יש לי (רגישות|אלרגיה|כאב|פציעה|מגבלה)|תזכור|^זכור|לא נוגע ב/;
 function keep(b,yes){const m=msgs()[+b.dataset.i];if(!m?.rem)return;const f=m.rem;
   if(yes&&!addMemo(f))return;
   delete m.rem;save('state/chat');const y=$('cl').scrollTop;vC();$('cl').scrollTop=y}
