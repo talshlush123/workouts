@@ -196,6 +196,7 @@ dialog .big{font-size:24px;font-weight:800;margin-bottom:12px}
 #okf footer{border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom))}#okf footer .row{margin:8px 0 0}#okf footer .fill{flex:2}#okf :disabled{opacity:.45}.okl{display:flex;gap:8px}.okl textarea{flex:1;height:48px;min-height:48px;resize:none}
 .kb #dlg:has(#okf){top:var(--vt,0px);height:var(--vh);max-height:var(--vh);padding:0}.kb #okf header{padding-top:10px}.kb #okf footer{padding-bottom:8px}
 #eatL{margin-top:22px}#eatL h3{font-size:20px;margin:0 0 4px}#eatL .pk{margin:8px 0 12px}#eatL .pk button{flex:1;padding:0 6px}#eatL .rp{width:100%;text-align:start;margin-bottom:8px;padding:10px 14px;min-height:56px}#eatL .rp span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.35}#eatL .rp small{text-align:end;line-height:1.35}.kb #eatf .ckb{display:none}.kb #eatf textarea{height:64px;min-height:64px}
+.fr,.food:not(.w){display:grid;grid-template-columns:1fr 58px 62px;gap:8px;align-items:center}.fr h2{margin:0;font-size:24px}.fr span{font-size:14px;color:var(--mut);text-align:end;align-self:end;padding-bottom:3px}.food:not(.w) b{text-align:end;white-space:nowrap}.food .pp{color:#f2bfae}.food .pp small{color:inherit;margin-inline-start:2px;font-size:14px}
 html,body{overscroll-behavior:none}body{position:fixed;top:0;left:0;right:0}
 main{overflow-x:hidden;touch-action:pan-y pinch-zoom}main::before{content:"";float:left;width:0;height:calc(100% + 1px)}
 .pic{overflow:hidden}.pic input{max-width:100%;font-size:0;padding:0;border:0}
@@ -225,7 +226,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='28.12 א׳';NEWS='50 הארוחות האחרונות שלך, עם חיפוש ולפי בוקר, צהריים וערב';let used='';
+const VER='28.12 ב׳';NEWS='חלבון ליד כל מאכל, ו־50 הארוחות האחרונות לרישום חוזר';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.6-flash','gemini-flash-latest','gemini-3.5-flash-lite','gemini-3.1-flash-lite']:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?8000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
@@ -447,9 +448,9 @@ function vD(){const y=dkey(vday()),q=tot(y),L=items(y),nm=vd===0?'היום':vd==
   return`<div class="dnav"><button data-a="dp" aria-label="יום קודם">›</button><span>${nm}</span><button data-a="dn" aria-label="יום הבא" ${vd>=0?'disabled style="opacity:.25"':''}>‹</button></div><div class="r2">`+ringOf(q.kcal,'kcal','קלוריות','rgk')+ringOf(q.p,'p','גרם חלבון','rgp')+'</div>'+
   (hasGoal('kcal')&&hasGoal('p')?'':'<p style="text-align:center;margin:-14px 0 14px"><button class="lk" data-a="settings">הגדר יעד יומי</button></p>')+
   `<div class="eatw"><div class="in"><button data-a="eat" class="${ui.fd?'':'e'}">${ui.fd?esc(ui.fd.slice(0,60)):'מה אכלת?'}</button>${ai&&pics?camIn('fimg0','צלם או בחר תמונה של האוכל'):''}</div>${coachL()}</div>`+(ai?'':'<button class="soft" data-a="aiSheet" style="width:100%;margin-top:12px">חבר AI לחישוב אוטומטי ושיחה</button>')+
-  '<h2 class="lh">'+(vd===0?'אכלתי היום':'מה אכלתי')+'</h2>'+
+  '<div class="lh fr"><h2>'+(vd===0?'אכלתי היום':'מה אכלתי')+'</h2>'+(L.length?'<span aria-hidden="true">חלבון</span><span aria-hidden="true">קלוריות</span>':'')+'</div>'+
   P.map(x=>`<div class="food w"><span>${esc(x.txt||'תמונה')}<small>${x.err?esc(x.err):x.res&&!live2[x.id]?.busy?'עוד לא נרשם. ממתין לאישור שלך':'מחשב…'}</small></span>${x.res?`<button class="fill" data-a="okgo" data-id="${esc(x.id)}">בדוק ואשר</button>`:`${x.err&&(x.txt||live2[x.id])?`<button data-redo="${esc(x.id)}">נסה שוב</button>`:''}${x.err?`<button data-man="${esc(x.id)}" data-a="man">הזן ידנית</button>`:`<button data-a="okgo" data-id="${esc(x.id)}">הצג</button>`}`}<button data-gone="${esc(x.id)}">${x.err?'הסר':'בטל'}</button></div>`).join('')+
-  (L.length?L.map(x=>`<button class="food" data-food="${esc(x.id)}"><span>${esc(x.name)}</span><b>${n0(x.kcal)}<small>קל׳</small></b></button>`).join(''):P.length?'':'<p class="mut">עוד לא נרשם כלום.</p>')+
+  (L.length?L.map(x=>`<button class="food" data-food="${esc(x.id)}"><span>${esc(x.name)}</span><b class="pp" aria-label="${x.p==null?'חלבון לא ידוע':n0(x.p)+' גרם חלבון'}">${x.p==null?'–':n0(x.p)+'<small>ג׳</small>'}</b><b aria-label="${n0(x.kcal)} קלוריות">${n0(x.kcal)}</b></button>`).join(''):P.length?'':'<p class="mut">עוד לא נרשם כלום.</p>')+
   '<p style="text-align:center;margin-top:18px"><button class="lk" data-sub="p">התפריט המלא</button></p>'}
 /* past meals, read from the diary itself: what was logged together is one meal, the latest 50 different ones, newest first. Meals of the trainer's menu are left out */
 const PARTS=[['all','הכול'],['m','בוקר'],['n','צהריים'],['e','ערב']],partOf=t=>{const d=new Date(t),h=d.getHours()+d.getMinutes()/60;return h>=4&&h<11.5?'m':h>=11.5&&h<17?'n':'e'};
