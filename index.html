@@ -238,7 +238,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='28.12 ט׳';NEWS='חלון עריכת מאכל מסודר';let used='';
+const VER='28.12 י׳';NEWS='גרמים לעריכה בכל מאכל, גם ישן';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.6-flash','gemini-flash-latest','gemini-3.5-flash-lite','gemini-3.1-flash-lite']:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?8000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
@@ -487,20 +487,20 @@ function foodSheet(y,x,isNew){
   sheet((isNew?`<h2>הזנה ידנית</h2><label>שם<input id="f-name" value="${esc(x.name)}"></label>`:`<h2 id="fh">${esc(x.name)}</h2>`)+'<div class="fs">'+
    (l?`<section><h3>מה אכלת</h3>${l.parts.map((q,k)=>`<label>${esc(q.kcal)} קל׳<select data-p="${k}" id="f-p${k}">${q.options.map((o,j)=>`<option value="${j}" ${x.sel?.[k]===j?'selected':''}>${esc(o)}</option>`).join('')}<option value="-1" ${x.sel?.[k]===-1?'selected':''}>לא אכלתי</option></select></label>`).join('')}</section>`
     :GP?`<section><h3>כמות</h3>${partsH(PP,'f')}</section>`
-    :isNew?'':`<section><h3>כמות</h3><div class="row" style="margin:0">${[[.5,'חצי'],[1.5,'פי 1.5'],[2,'כפול']].map(([m,n])=>`<button type="button" class="soft" data-x="${m}">${n}</button>`).join('')}</div>${ai?'<button type="button" class="soft" id="f-re">פרק לרכיבים וגרמים</button>':''}</section>`)+
+    :isNew?'':`<section id="f-gs"><h3>כמות</h3>${ai?'<p class="mut" id="f-gw" aria-live="polite">מפרק לרכיבים וגרמים…</p>':''}<div class="row" id="f-gx" style="margin:0" ${ai?'hidden':''}>${[[.5,'חצי'],[1.5,'פי 1.5'],[2,'כפול']].map(([m,n])=>`<button type="button" class="soft" data-x="${m}">${n}</button>`).join('')}</div>${ai?'<button type="button" class="soft" id="f-re" hidden>נסה שוב לפרק לגרמים</button>':''}</section>`)+
    `<section><h3>ערכים</h3><div class="n4">${F4.map(([k,n])=>`<label>${n}<input id="f-${k}" inputmode="decimal" value="${x[k]==null?'':esc(+(+x[k]).toFixed(1))}"></label>`).join('')}</div></section>`+
    `<details ${isNew?'open':''}><summary><span>${isNew?'יום ושעה':'שם, יום ושעה'}</span><span class="mut">${y===dkey()?'היום':dayName(y)}, ${hm(x.t)}</span></summary>${isNew?'':`<label>שם<input id="f-name" value="${esc(x.name)}"></label>`}<div class="dt"><label>יום<input type="date" id="f-d" value="${y}" max="${dkey()}"></label><label>שעה<input type="time" id="f-t" value="${hm(x.t)}"></label></div></details></div>`+
    OK()+(isNew?'':'<button type="button" class="del" id="f-del">מחק מהיומן</button>'),()=>{
     const v={};F4.forEach(([k])=>v[k]=num($('f-'+k).value));const ch=F4.some(([k])=>Math.abs((v[k]??-1)-(x[k]??-1))>.06);
     if(sel){x.sel=sel;x.det=mealItem(x.meal,sel).det;const pk={...S.state.picks};for(const k in sel)if(sel[k]>=0)pk[x.meal+'_'+k]=sel[k];S.state.picks=pk;save('state/picks')}
-    if(GP){const s=sumP(PP);F4.forEach(([k])=>x[k]=v[k]??s[k]);x.parts=PP}else if(ch)Object.assign(x,v);if(typed)x.est=false;x.kcal=x.kcal||0;x.name=$('f-name').value.trim()||'מאכל';if($('f-t').value)x.t=at2(x.t,$('f-t').value);
+    if(GP){const s=sumP(PP);F4.forEach(([k])=>x[k]=v[k]??s[k]);x.parts=PP}else if(ch){Object.assign(x,v);if(canG(x.parts))fitV(x.parts,x)}if(typed)x.est=false;x.kcal=x.kcal||0;x.name=$('f-name').value.trim()||'מאכל';if($('f-t').value)x.t=at2(x.t,$('f-t').value);
     if(isNew){(S.days[y]||(S.days[y]={items:[]})).items.push(x);drop1(isNew);if(!ai)ui.fd=''}const nd=$('f-d').value;if(/^\d{4}-\d\d-\d\d$/.test(nd)&&nd<=dkey()&&nd!==y){S.days[y].items=S.days[y].items.filter(z=>z.id!==x.id);x.t=at2(new Date(nd+'T12:00'),hm(x.t));put(nd,[x]);toast('הועבר ל'+dayName(nd))}S.days[y].items.sort((a,b)=>a.t-b.t);save('days/'+y);render()});
   let sel=null,typed=false;const base={},nm0=x.name;const grab=()=>F4.forEach(([k])=>base[k]=num($('f-'+k).value));grab();
   D.querySelectorAll('[data-p]').forEach(s=>s.onchange=()=>{sel={};D.querySelectorAll('[data-p]').forEach(q=>sel[q.dataset.p]=+q.value);const m=mealItem(x.meal,sel);F4.forEach(([k])=>$('f-'+k).value=m[k]);grab()});
   let B=clone(PP);
   D.querySelector('.n4').oninput=e=>{typed=true;grab();const k=e.target.id.slice(2),v=num(e.target.value);if(GP&&v!=null&&v>=0){setV(PP,B,k,v);D.querySelectorAll('.pg li').forEach((li,j)=>li.querySelector('b').textContent=n0(partK(PP[j])))}};
   if(GP)D.querySelector('.pg').oninput=e=>{const i=e.target,g=num(i.value),q=PP[+i.dataset.i];if(!q||g==null||g<0)return;const a=total(PP);q.g=Math.min(5000,g);q.said=true;B=clone(PP);const s=sumP(PP);F4.forEach(([k])=>$('f-'+k).value=+s[k].toFixed(1));$('fh').textContent=$('f-name').value=nameG($('f-name').value,a,total(PP));const li=i.closest('li');li.querySelector('b').textContent=n0(partK(q));li.querySelector('i')?.remove()};
-  if($('f-re'))$('f-re').onclick=()=>refood(y,x,'פרק לרכיבים, עם גרמים לכל רכיב. אל תשנה את מה שנאכל.');document.activeElement?.blur?.();
+  D.dataset.food=x.id;if($('f-re')){$('f-re').onclick=()=>{$('f-gw').textContent='מפרק לרכיבים וגרמים…';$('f-gx').hidden=$('f-re').hidden=true;grams(y,x)};grams(y,x)}document.activeElement?.blur?.();
   D.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{F4.forEach(([k])=>{if(base[k]!=null)$('f-'+k).value=+(base[k]*b.dataset.x).toFixed(1)});$('f-name').value=nm0+' ('+b.textContent+')'});
   if($('f-del'))$('f-del').onclick=()=>{close();undoable('days/'+y,'נמחק',()=>{S.days[y].items=S.days[y].items.filter(q=>q.id!==x.id)})}}
 /* text or photo goes straight to the diary. The photo stays in memory until the estimate is back, and is never saved */
@@ -575,6 +575,16 @@ let partB={};
 $('app').addEventListener('input',e=>{const i=e.target,id=i.dataset?.zv;if(!id)return;const x=ui.pend.find(q=>q.id===okId),z=x?.res?.find(q=>q.id===id),v=num(i.value),k=i.dataset.k;if(!z||v==null||v<0)return;z[k]=v;z.est=false;const s=i.closest('section');if(canG(z.parts)){setV(z.parts,partB[id]||(partB[id]=clone(z.parts)),k,v);s.querySelectorAll('.pg li').forEach((li,j)=>li.querySelector('b').textContent=n0(partK(z.parts[j])))}s.querySelector('.zk').textContent=n0(z.kcal);s.querySelector('.zm').textContent=macT(z);D.querySelector('.okt b').textContent=okT(x.res);local()});
 function zv(b){const z=ui.pend.find(q=>q.id===okId)?.res?.find(q=>q.id===b.dataset.id);if(!z)return;z.vo=1;const t=$('okb').scrollTop;okV();$('okb').scrollTop=t}
 $('app').addEventListener('focusin',e=>{if(e.target.dataset?.pg||e.target.dataset?.zv)setTimeout(()=>{try{if(document.activeElement===e.target)e.target.select()}catch(x){}},0)});
+/* any food without grams gets them the first time it is opened. Its values stay as they are: only the split into parts is new */
+const gWait={};
+async function grams(y,x){if(gWait[x.id])return;gWait[x.id]=1;let P=null;
+  try{const v=await ai.json(FOODP({y,t:x.t,txt:x.name,res:1},false)+'\nCURRENT RESULT: '+JSON.stringify([{name:x.name,kcal:x.kcal,p:x.p,c:x.c,f:x.f,made_of:x.note||x.det||''}])+'\nCORRECTIONS, oldest first: ["Split this one food into its parts, with grams for each part. Change nothing about what was eaten."]\n\nDESCRIPTION written by the person: '+x.name,{cache:false});
+    P=(Array.isArray(v?.items)?v.items:[]).flatMap(q=>Array.isArray(q?.parts)?q.parts:[]).slice(0,10).map(part1).filter(z=>z.name)}catch(e){}
+  delete gWait[x.id];const z=S.days[y]?.items.find(q=>q.id===x.id),here=()=>D.open&&D.querySelector('#f-gs')&&D.dataset.food===x.id;
+  if(!z||!canG(P)){if(here()){$('f-gw').textContent='לא הצלחתי לפרק עכשיו.';$('f-gx').hidden=$('f-re').hidden=false}return}
+  if(!canG(z.parts)){fitV(P,z);z.parts=P;save('days/'+y)}
+  if(here()){const same=$('f-name').value===z.name&&F4.every(([k])=>Math.abs((num($('f-'+k).value)??-1)-(z[k]??-1))<.06)&&!D.contains(document.activeElement.closest?.('input'));if(same){close();foodSheet(y,z)}else $('f-gw').textContent='הגרמים מוכנים, ויופיעו אחרי השמירה.'}}
+const fitV=(L,z)=>F4.forEach(([k])=>{if(z[k]!=null)setV(L,clone(L),k,z[k])});
 /* fixing a food that is already in the diary, in his own words */
 function refood(y,x,t){const p={id:'p'+uid(),y,t:x.t,was:x.name,txt:x.name+(x.note?'. '+x.note:''),edit:{y,id:x.id},fix:[t.slice(0,600)],res:[{id:'f'+uid(),t:x.t,name:x.name,kcal:x.kcal,p:x.p,c:x.c,f:x.f,date:y,time:hm(x.t),src:'',parts:clone(x.parts||[])}]};close();ui.pend.push(p);local();okId=p.id;run(p.id);okO(p.id)}
 /* a result that waits for approval survives closing the app; a photo does not */
