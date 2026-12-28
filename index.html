@@ -197,6 +197,7 @@ dialog .big{font-size:24px;font-weight:800;margin-bottom:12px}
 .kb #dlg:has(#okf){top:var(--vt,0px);height:var(--vh);max-height:var(--vh);padding:0}.kb #okf header{padding-top:10px}.kb #okf footer{padding-bottom:8px}
 #eatL{margin-top:22px}#eatL h3{font-size:20px;margin:0 0 4px}#eatL .pk{margin:8px 0 12px}#eatL .pk button{flex:1;padding:0 6px}#eatL .rp{width:100%;text-align:start;margin-bottom:8px;padding:10px 14px;min-height:56px}#eatL .rp span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.35}#eatL .rp small{text-align:end;line-height:1.35}.kb #eatf .ckb{display:none}.kb #eatf textarea{height:64px;min-height:64px}
 .fr,.food:not(.w){display:grid;grid-template-columns:1fr 58px 62px;gap:8px;align-items:center}.fr h2{margin:0;font-size:24px}.fr span{font-size:14px;color:var(--mut);text-align:end;align-self:end;padding-bottom:3px}.food:not(.w) b{text-align:end;white-space:nowrap}.food .pp{color:#f2bfae}.food .pp small{color:inherit;margin-inline-start:2px;font-size:14px}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:8px}.nw{color:var(--mut);text-decoration:none}
 html,body{overscroll-behavior:none}body{position:fixed;top:0;left:0;right:0}
 main{overflow-x:hidden;touch-action:pan-y pinch-zoom}main::before{content:"";float:left;width:0;height:calc(100% + 1px)}
 .pic{overflow:hidden}.pic input{max-width:100%;font-size:0;padding:0;border:0}
@@ -226,7 +227,7 @@ const GK='gym.google',MODELS=['gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-
 const getKey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 /* Low thinking and streamed text. A model that is slow, busy or out of quota is left alone for a while and the next one answers. */
 const rest0={};
-const VER='28.12 ג׳';NEWS='הערה אחת לכל תרגיל, ואפשר לערוך אותה';let used='';
+const VER='28.12 ו׳';NEWS='הוספת אימון חדש ממסך הבחירה';let used='';
 async function gem(body,signal,key,onText,quick){let last='upstream_error';const now=Date.now(),A=quick?['gemini-3.8-flash','gemini-3.6-flash','gemini-flash-latest','gemini-3.5-flash-lite','gemini-3.1-flash-lite']:MODELS,L=A.filter(m=>!(rest0[m]>now)),Q=L.length?L:A;
   for(let i=0;i<Q.length;i++){const m=Q[i],c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw{code:'cancelled'};signal?.addEventListener('abort',stop);
     let slow=false,got=false;const wait=i<Q.length-1?(quick?8000:9000):45000,arm=ms=>setTimeout(()=>{slow=true;c.abort()},ms);let t=arm(wait);
@@ -325,7 +326,7 @@ function vW(){
   const w=cur();if(!w)return'<div class="empty">הוסף אימון ראשון כדי להתחיל.</div>';const a=isA()?act():null;
   const nx=nowId(),TP=tips(w);TP0=new Set([...TP.map(x=>x.e.id)]);return vWarm(w,a)+LX(w).map((e,i)=>{const tp=TP.find(x=>x.e===e);const o=!!ui.open[e.id],ok=a&&e.sets.length&&e.sets.every(s=>a.done[s.id]);
    return`<section class="ex ${ok?'ok':''} ${e.id===nx?'now':''} ${o?'opn':''}" data-e="${esc(e.id)}"><div class="exh"><button class="grip" aria-label="גרור לשינוי הסדר: ${esc(e.name)}">⠿</button><button class="t" data-a="tog" aria-expanded="${o}"><b>${esc(e.name)}</b><small>${esc(line(e))}</small>${tp&&!o?'<small class="upm">↑ זמן להתקדם</small>':''}</button><button class="soft" data-a="edit" aria-label="ערוך ${esc(e.name)}">ערוך</button></div>`+(o?'<div class="body">'+balloon(tp)+body(e,a)+'</div>':'')+'</section>'}).join('')+
-  (a?.ex?`<p class="mut" style="text-align:center;margin-top:14px">${a.easy?'שבוע קל':'אימון מותאם להיום'}. <button class="lk" data-a="full">חזרה לאימון המלא</button></p>`:'')+'<div class="row" style="margin-top:16px"><button class="soft" data-a="adde">הוסף תרגיל</button><button class="soft" data-a="editw">ערוך אימון</button></div><div class="row"><button class="soft" data-a="addw">+ אימון חדש</button></div>';
+  (a?.ex?`<p class="mut" style="text-align:center;margin-top:14px">${a.easy?'שבוע קל':'אימון מותאם להיום'}. <button class="lk" data-a="full">חזרה לאימון המלא</button></p>`:'')+'<div class="row" style="margin-top:16px"><button class="soft" data-a="adde">הוסף תרגיל</button><button class="soft" data-a="editw">ערוך אימון</button></div>';
 }
 function body(e,a){return(e.note?`<div class="note">${esc(e.note)}</div>`:'')+
   '<div class="set h"><span></span><span>חזרות</span><span></span><span>ק״ג</span><span></span><span></span></div>'+
@@ -755,7 +756,7 @@ const lastOf=id=>sess().find(x=>x.wid===id);
 function vHome(){const ws=W(),n=nextW(),a=act(),wk=wantEasy();return`<section class="co">${ai?`<button class="face" data-a="chat" aria-label="דבר עם המאמן">${AV}</button>`:`<div class="face">${AV}</div>`}<h1>${ws.length?'איזה אימון היום?':'בוא נבנה אימון ראשון'}</h1>`+
   (easy()?'<p class="mut">שבוע קל: פחות סטים ופחות משקל. <button class="lk" data-a="ezx">בטל</button></p>':wk?`<div class="ez"><p>${wk} שבועות רצופים של אימונים. מתאים לך שבוע קל?</p><button class="fill" data-a="ez">כן, שבוע קל</button><button class="soft" data-a="ezno">לא עכשיו</button></div>`:'')+
   `<div class="ops">${ws.map(({id,w})=>{const l=lastOf(id),on=a?a.wid===id:id===n;return`<button class="wl ${on?'nx':''}" data-a="pick" data-id="${esc(id)}"><b>${esc(w.name)}</b><small>${on?(a?'פעיל עכשיו':'הבא בתור'):l?ago(l.start):'עוד לא בוצע'}</small></button>`}).join('')||'<button class="fill" data-a="addw" style="width:100%;min-height:54px">+ אימון חדש</button>'}</div>`+
-  (ws.length&&!a?'<button class="lk" data-a="adapt">קצר בזמן או כואב?</button>':'')+'</section>'}
+  (ws.length?'<div class="ft">'+(a?'<span></span>':'<button class="lk" data-a="adapt">קצר בזמן או כואב?</button>')+'<button class="lk nw" data-a="addw">+ אימון חדש</button></div>':'')+'</section>'}
 /* "short on time or sore" is a talk: the coach answers with a list, and one tap turns it into today's workout */
 function adapt(){if(!ai)return fitS();openChat();$('q').placeholder='למשל: יש לי חצי שעה';$('q').focus()}
 const PLAN='@@PLAN:';
